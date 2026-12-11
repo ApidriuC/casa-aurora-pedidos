@@ -91,4 +91,5 @@ Verifica que el mensaje aparece en el resumen (`role="alert"`). La prueba de acc
 | Formato del cuerpo (asesora, líneas, cantidades) | `Application/Validators/RegistrarPedidoValidator.cs` y `frontend/src/utils/validacion.ts` (mantener iguales) |
 | Respuestas HTTP | `WebApi/Endpoints/PedidosEndpoints.cs` |
 | Formulario | `frontend/src/components/FormularioPedido.tsx` |
+| Sugerencias de productos de la campaña | `frontend/src/config/constants.ts` (`PRODUCTOS_CAMPANA`, sin precios) |
 | Envío y reintentos | `frontend/src/hooks/useEnvioPedido.ts` |

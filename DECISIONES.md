@@ -248,6 +248,15 @@ Inicio: 17:15:24 · Fin de la Parte 1: 17:36 · Fin: (pendiente)
 - **Por qué:** Muestra el orden de trabajo.
 - **Dónde se ve:** historia de git.
 
+### D-26 Sugerencias de productos sin precios
+- **Tema:** diseño
+- **Contexto:** Digitar el código de memoria causa errores en la reunión de cierre. El catálogo real de C-17 tiene 2.400 productos y no hay endpoint de catálogo.
+- **Alternativas consideradas:** (a) Campo de texto libre: simple, pero propenso a errores. (b) `<select>`: evita errores, pero con 2.400 opciones es inusable en un Android de gama baja. (c) Endpoint de catálogo: el contrato dice que solo hay dos endpoints. (d) Campo de texto con `<datalist>`: se puede escribir el código o buscar por nombre y elegir.
+- **Decisión:** (d), con una lista de **código y descripción, sin precios**, en la configuración del cliente.
+- **Por qué:** Reduce errores, es nativo y accesible, y no depende del tamaño del catálogo. Los precios siguen solo en el servidor, que es quien valida que el producto exista.
+- **Consecuencias y trade-offs:** La lista se duplica en el cliente y hay que actualizarla con cada campaña. Va en el código de la app (no son datos de asesoras), no en el almacenamiento local. Con el catálogo completo conviene cargarla de un archivo estático por campaña.
+- **Dónde se ve:** `frontend/src/config/constants.ts` (`PRODUCTOS_CAMPANA`), `FormularioPedido.tsx`.
+
 ## Qué probé y qué no
 
 **Probé (automático, `npm test`):**
