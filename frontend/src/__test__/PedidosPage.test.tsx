@@ -10,8 +10,8 @@ import { errorAxios, listaConUno, listaVacia, pedidoS1 } from './datos';
 vi.mock('../services/pedidosService', () => ({ pedidosService: { registrar: vi.fn(), listar: vi.fn() } }));
 const servicio = vi.mocked(pedidosService);
 
-const llenarPedido = async (usuario: ReturnType<typeof userEvent.setup>) => {
-  await usuario.type(screen.getByLabelText('Código de la asesora'), 'AS-50211');
+const llenarPedido = async (usuario: ReturnType<typeof userEvent.setup>, asesora = 'AS-50211') => {
+  await usuario.type(screen.getByLabelText('Código de la asesora'), asesora);
   await usuario.type(screen.getByLabelText('Producto, línea 1'), '10452');
   await usuario.clear(screen.getByLabelText('Cantidad, línea 1'));
   await usuario.type(screen.getByLabelText('Cantidad, línea 1'), '2');
@@ -23,7 +23,11 @@ describe('pantalla de pedidos', () => {
     servicio.listar.mockResolvedValue(listaVacia);
   });
 
-  afterEach(() => onlineManager.setOnline(true));
+  afterEach(() => {
+    onlineManager.setOnline(true);
+    window.dispatchEvent(new Event('online'));
+    vi.restoreAllMocks();
+  });
 
   it('sin conexión avisa en el listado y permite recargar', async () => {
     const usuario = userEvent.setup();
@@ -150,23 +154,85 @@ describe('pantalla de pedidos', () => {
     expect(screen.getByLabelText('Código de la asesora')).toHaveFocus();
   });
 
-  it('si se cae la señal conserva el pedido y reintenta con la misma clave', async () => {
+  it('sin señal el pedido queda en la cola y se puede seguir registrando', async () => {
     const usuario = userEvent.setup();
-    servicio.registrar.mockRejectedValueOnce(errorAxios()).mockResolvedValueOnce(pedidoS1);
+    servicio.registrar
+      .mockRejectedValueOnce(errorAxios())
+      .mockImplementation((_t, clave, s) => Promise.resolve({ ...pedidoS1, id: clave, asesora: s.asesora }));
     render(<App />);
+
     await llenarPedido(usuario);
     await usuario.click(screen.getByRole('button', { name: 'Registrar pedido' }));
+    const cola = await screen.findByRole('region', { name: /Pedidos sin enviar/ });
+    expect(cola).toHaveTextContent('AS-50211');
+    expect(cola).toHaveTextContent('Pendiente — NO registrado');
+    expect(screen.getByLabelText('Código de la asesora')).toBeEnabled();
+    expect(screen.getByLabelText('Código de la asesora')).toHaveValue('');
 
-    expect(await screen.findByText(/el pedido aún NO está registrado/)).toBeInTheDocument();
-    expect(screen.getByLabelText('Código de la asesora')).toBeDisabled();
-    expect(screen.getByLabelText('Código de la asesora')).toHaveValue('AS-50211');
+    await llenarPedido(usuario, 'AS-50388');
+    await usuario.click(screen.getByRole('button', { name: 'Registrar pedido' }));
+    expect(within(cola).getAllByText('Pendiente — NO registrado')).toHaveLength(2);
+    expect(servicio.registrar).toHaveBeenCalledTimes(1);
+    expect(localStorage.length + sessionStorage.length).toBe(0);
 
     await act(async () => void window.dispatchEvent(new Event('online')));
 
-    await screen.findByText(/Pedido registrado/);
-    const [primera, segunda] = servicio.registrar.mock.calls;
-    expect(segunda[1]).toBe(primera[1]);
-    expect(segunda[2]).toEqual(primera[2]);
+    await waitFor(() => expect(servicio.registrar).toHaveBeenCalledTimes(3));
+    const [primera, reintento, segunda] = servicio.registrar.mock.calls;
+    expect(reintento[1]).toBe(primera[1]);
+    expect(segunda[1]).not.toBe(primera[1]);
+    expect(segunda[2].asesora).toBe('AS-50388');
+    expect(await screen.findByText('Registrados al volver la señal')).toBeInTheDocument();
+    expect(screen.queryByText('Pendiente — NO registrado')).not.toBeInTheDocument();
+  });
+
+  it('se puede eliminar un pedido de la cola y no se envía', async () => {
+    const usuario = userEvent.setup();
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    render(<App />);
+    await act(async () => void window.dispatchEvent(new Event('offline')));
+
+    await llenarPedido(usuario);
+    await usuario.click(screen.getByRole('button', { name: 'Registrar pedido' }));
+    await usuario.click(await screen.findByRole('button', { name: 'Eliminar de la cola el pedido de AS-50211' }));
+
+    expect(screen.queryByText('Pendiente — NO registrado')).not.toBeInTheDocument();
+    await act(async () => void window.dispatchEvent(new Event('online')));
+    expect(servicio.registrar).not.toHaveBeenCalled();
+  });
+
+  it('un rechazo al volver la señal queda en la cola y Corregir lo lleva al formulario', async () => {
+    const usuario = userEvent.setup();
+    servicio.registrar.mockRejectedValue(
+      errorAxios(400, { errores: [{ campo: 'lineas[0].producto', mensaje: 'El producto no está en el catálogo de C-17.' }] }),
+    );
+    render(<App />);
+    await act(async () => void window.dispatchEvent(new Event('offline')));
+    await llenarPedido(usuario);
+    await usuario.click(screen.getByRole('button', { name: 'Registrar pedido' }));
+
+    await act(async () => void window.dispatchEvent(new Event('online')));
+    const cola = await screen.findByRole('region', { name: /Pedidos sin enviar/ });
+    expect(await within(cola).findByText('Rechazado')).toBeInTheDocument();
+    expect(cola).toHaveTextContent('El producto no está en el catálogo de C-17.');
+
+    await usuario.click(within(cola).getByRole('button', { name: 'Corregir' }));
+    expect(screen.getByLabelText('Código de la asesora')).toHaveValue('AS-50211');
+    expect(screen.getByLabelText('Producto, línea 1')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.queryByText('Rechazado')).not.toBeInTheDocument();
+  });
+
+  it('pide confirmación antes de cerrar la página con pedidos en la cola', async () => {
+    const usuario = userEvent.setup();
+    render(<App />);
+    await act(async () => void window.dispatchEvent(new Event('offline')));
+    await llenarPedido(usuario);
+    await usuario.click(screen.getByRole('button', { name: 'Registrar pedido' }));
+    await screen.findByText('Pendiente — NO registrado');
+
+    const cierre = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(cierre);
+    expect(cierre.defaultPrevented).toBe(true);
   });
 
   it('un pedido nuevo usa otra clave de idempotencia', async () => {
@@ -192,18 +258,6 @@ describe('pantalla de pedidos', () => {
     await llenarPedido(usuario);
     await usuario.click(screen.getByRole('button', { name: 'Registrar pedido' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('no tiene cupo suficiente');
-  });
-
-  it('no guarda datos de asesoras ni pedidos en el almacenamiento del navegador', async () => {
-    const usuario = userEvent.setup();
-    servicio.listar.mockResolvedValue(listaConUno);
-    servicio.registrar.mockRejectedValueOnce(errorAxios());
-    render(<App />);
-    await llenarPedido(usuario);
-    await usuario.click(screen.getByRole('button', { name: 'Registrar pedido' }));
-    await screen.findByText(/aún NO está registrado/);
-    expect(localStorage.length).toBe(0);
-    expect(sessionStorage.length).toBe(0);
   });
 
   it('el gerente ve el listado pero no el formulario', async () => {
