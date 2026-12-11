@@ -184,6 +184,7 @@ describe('pantalla de pedidos', () => {
     expect(segunda[2].asesora).toBe('AS-50388');
     expect(await screen.findByText('Registrados al volver la señal')).toBeInTheDocument();
     expect(screen.queryByText('Pendiente — NO registrado')).not.toBeInTheDocument();
+    expect(screen.queryByText(/quedó en la cola de envío/)).not.toBeInTheDocument();
   });
 
   it('eliminar de la cola pide confirmación en una ventana y Cancelar lo conserva', async () => {

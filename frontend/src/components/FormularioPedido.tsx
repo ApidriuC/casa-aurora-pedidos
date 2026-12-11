@@ -1,4 +1,4 @@
-import { useCallback, useState, type ChangeEvent } from 'react';
+import { useCallback, useEffect, useState, type ChangeEvent } from 'react';
 import { useFieldArray, useForm, useWatch, type FieldErrors, type Path } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { MAX_LINEAS, PRODUCTOS_CAMPANA } from '../config/constants';
@@ -98,6 +98,10 @@ export function FormularioPedido({ token, alRegistrar }: Props) {
   const [enviando, setEnviando] = useState(false);
   const [avisoCola, setAvisoCola] = useState('');
   const cola = useColaPedidos(token, alRegistrar);
+
+  useEffect(() => {
+    if (cola.pendientes === 0) setAvisoCola('');
+  }, [cola.pendientes]);
 
   const aplicarRechazo = useCallback(
     (rechazo?: Rechazo) => {
