@@ -257,6 +257,15 @@ Inicio: 17:15:24 · Fin de la Parte 1: 17:36 · Fin: (pendiente)
 - **Consecuencias y trade-offs:** La lista se duplica en el cliente y hay que actualizarla con cada campaña. Va en el código de la app (no son datos de asesoras), no en el almacenamiento local. Con el catálogo completo conviene cargarla de un archivo estático por campaña.
 - **Dónde se ve:** `frontend/src/config/constants.ts` (`PRODUCTOS_CAMPANA`), `FormularioPedido.tsx`.
 
+### D-27 Sin sugerencias en el código de la asesora
+- **Tema:** seguridad
+- **Contexto:** Se evaluó un autocompletado para el código de la asesora, como el de productos.
+- **Alternativas consideradas:** (a) Lista fija de asesoras en el cliente: fácil, pero deja datos de asesoras en el celular y en su caché (Ley 1581), y no hay endpoint para traerlas. (b) Sugerir las asesoras que ya aparecen en los pedidos cargados del listado: cumple porque vive solo en memoria, pero solo cubre la página visible. (c) Sin sugerencias, con formato automático `AS-NNNNN` al escribir.
+- **Decisión:** (c).
+- **Por qué:** El código de producto es público; el de la asesora identifica a una persona. La opción (b) aporta poco frente a su complejidad.
+- **Consecuencias y trade-offs:** La líder digita el código de memoria o del catálogo físico; el formato automático y el 404 del servidor evitan errores de forma.
+- **Dónde se ve:** `frontend/src/utils/validacion.ts` (`formatoAsesora`), `FormularioPedido.tsx`.
+
 ## Qué probé y qué no
 
 **Probé (automático, `npm test`):**
