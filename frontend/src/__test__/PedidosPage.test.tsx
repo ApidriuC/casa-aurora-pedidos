@@ -26,7 +26,7 @@ describe('pantalla de pedidos', () => {
     servicio.listar.mockResolvedValue(listaConUno);
     const { container } = render(<App />);
     await screen.findByRole('table');
-    const resultado = await axe.run(container, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] });
+    const resultado = await axe.run(container, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] });
     expect(resultado.violations).toEqual([]);
   });
 
