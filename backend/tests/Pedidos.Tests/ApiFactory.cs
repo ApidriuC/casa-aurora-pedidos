@@ -29,7 +29,7 @@ public class ApiFactory : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
-        builder.UseSetting("ConnectionStrings:Pedidos", $"Data Source={_archivo};Pooling=False;Default Timeout=60");
+        builder.UseSetting("ConnectionStrings:Pedidos", $"Data Source={_archivo};Default Timeout=60");
         builder.UseSetting("LimitePorMinutoPorUsuario", "100000");
         builder.UseSetting($"SesionesSimuladas:{Lider}:Usuario", "lider");
         builder.UseSetting($"SesionesSimuladas:{Lider}:Rol", "LIDER_ZONA");
@@ -59,6 +59,7 @@ public class ApiFactory : WebApplicationFactory<Program>
     protected override void Dispose(bool disposing)
     {
         base.Dispose(disposing);
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
         foreach (var f in new[] { _archivo, _archivo + "-wal", _archivo + "-shm" })
             try { File.Delete(f); } catch (IOException) { }
     }
@@ -69,10 +70,16 @@ public static class Http
     public static object Pedido(string asesora, params (string producto, int cantidad)[] lineas) =>
         new { asesora, lineas = lineas.Select(l => new { l.producto, l.cantidad }) };
 
-    public static Task<HttpResponseMessage> Registrar(this HttpClient c, object cuerpo, string? clave = null)
+    // Igual que el cliente real: ante un 503 reenvía con la misma clave.
+    public static async Task<HttpResponseMessage> Registrar(this HttpClient c, object cuerpo, string? clave = null)
     {
-        var req = new HttpRequestMessage(HttpMethod.Post, "/api/v1/pedidos") { Content = JsonContent.Create(cuerpo) };
-        req.Headers.Add("Idempotency-Key", clave ?? Guid.NewGuid().ToString());
-        return c.SendAsync(req);
+        clave ??= Guid.NewGuid().ToString();
+        while (true)
+        {
+            var req = new HttpRequestMessage(HttpMethod.Post, "/api/v1/pedidos") { Content = JsonContent.Create(cuerpo) };
+            req.Headers.Add("Idempotency-Key", clave);
+            var r = await c.SendAsync(req);
+            if (r.StatusCode != System.Net.HttpStatusCode.ServiceUnavailable) return r;
+        }
     }
 }
