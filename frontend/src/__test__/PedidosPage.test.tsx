@@ -186,15 +186,35 @@ describe('pantalla de pedidos', () => {
     expect(screen.queryByText('Pendiente — NO registrado')).not.toBeInTheDocument();
   });
 
+  it('eliminar de la cola pide confirmación en una ventana y Cancelar lo conserva', async () => {
+    const usuario = userEvent.setup();
+    render(<App />);
+    await act(async () => void window.dispatchEvent(new Event('offline')));
+    await llenarPedido(usuario);
+    await usuario.click(screen.getByRole('button', { name: 'Registrar pedido' }));
+
+    const eliminar = await screen.findByRole('button', { name: 'Eliminar de la cola el pedido de AS-50211' });
+    await usuario.click(eliminar);
+    const modal = screen.getByRole('dialog', { name: 'Eliminar pedido de la cola' });
+    expect(modal).toHaveTextContent('AS-50211');
+    expect(within(modal).getByRole('button', { name: 'Cancelar' })).toHaveFocus();
+
+    await usuario.click(within(modal).getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByText('Pendiente — NO registrado')).toBeInTheDocument();
+    expect(eliminar).toHaveFocus();
+  });
+
   it('se puede eliminar un pedido de la cola y no se envía', async () => {
     const usuario = userEvent.setup();
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     render(<App />);
     await act(async () => void window.dispatchEvent(new Event('offline')));
 
     await llenarPedido(usuario);
     await usuario.click(screen.getByRole('button', { name: 'Registrar pedido' }));
     await usuario.click(await screen.findByRole('button', { name: 'Eliminar de la cola el pedido de AS-50211' }));
+    const modal = screen.getByRole('dialog', { name: 'Eliminar pedido de la cola' });
+    await usuario.click(within(modal).getByRole('button', { name: 'Eliminar' }));
 
     expect(screen.queryByText('Pendiente — NO registrado')).not.toBeInTheDocument();
     await act(async () => void window.dispatchEvent(new Event('online')));

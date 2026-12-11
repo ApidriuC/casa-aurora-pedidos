@@ -15,6 +15,7 @@ import {
 import { ResumenErrores, type ErrorVisible } from './ResumenErrores';
 import { ConfirmacionPedido } from './ConfirmacionPedido';
 import { ColaPendientes } from './ColaPendientes';
+import { ConfirmarEliminacion } from './ConfirmarEliminacion';
 
 const IconoBasura = () => (
   <svg
@@ -136,10 +137,7 @@ export function FormularioPedido({ token, alRegistrar }: Props) {
     aplicarRechazo(item.rechazo);
   };
 
-  const eliminarDeCola = (item: PedidoEnCola) => {
-    if (window.confirm(`¿Eliminar de la cola el pedido de ${item.solicitud.asesora}? No se registrará.`))
-      cola.eliminar(item.clave);
-  };
+  const [porEliminar, setPorEliminar] = useState<PedidoEnCola | null>(null);
 
   const listaErrores = aplanarErrores(errors);
   const descripcion = (campo: string) => (listaErrores.some((e) => e.campo === campo) ? `${idCampo(campo)}-error` : undefined);
@@ -287,9 +285,15 @@ export function FormularioPedido({ token, alRegistrar }: Props) {
         cola={cola.cola}
         sinConexion={cola.sinConexion}
         registrados={cola.registradosDesdeCola}
-        alEliminar={eliminarDeCola}
+        alEliminar={setPorEliminar}
         alCorregir={corregir}
         alReintentar={() => void cola.reintentar()}
+      />
+
+      <ConfirmarEliminacion
+        item={porEliminar}
+        alConfirmar={(item) => cola.eliminar(item.clave)}
+        alCerrar={() => setPorEliminar(null)}
       />
     </>
   );
