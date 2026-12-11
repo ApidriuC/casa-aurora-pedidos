@@ -58,6 +58,16 @@ describe('pantalla de pedidos', () => {
     expect(screen.getByLabelText('Producto, línea 1')).toHaveAttribute('aria-invalid', 'true');
   });
 
+  it('muestra un error del servidor sobre todas las líneas', async () => {
+    const usuario = userEvent.setup();
+    servicio.registrar.mockRejectedValue(errorAxios(400, { errores: [{ campo: 'lineas', mensaje: 'El pedido no cumple el mínimo.' }] }));
+    render(<App />);
+    await llenarPedido(usuario);
+    await usuario.click(screen.getByRole('button', { name: 'Registrar pedido' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Líneas: El pedido no cumple el mínimo.');
+  });
+
   it('al registrar muestra campaña, ganancia y valor a pagar', async () => {
     const usuario = userEvent.setup();
     servicio.registrar.mockResolvedValue(pedidoS1);
