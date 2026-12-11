@@ -11,23 +11,29 @@ interface Props {
 
 export function ListaPedidos({ token, campana }: Props) {
   const [pagina, setPagina] = useState(1);
-  const { data, isPending, isError, refetch } = useQuery({
+  const { data, isPending, isError, isFetching, fetchStatus, refetch } = useQuery({
     queryKey: ['pedidos', token, campana, pagina],
     queryFn: () => pedidosService.listar(token, campana, pagina, TAMANO_PAGINA),
     placeholderData: keepPreviousData,
   });
 
+  // Sin red, React Query deja la consulta en pausa en vez de fallar.
+  const sinConexion = fetchStatus === 'paused';
   const paginas = data ? Math.max(1, Math.ceil(data.total / TAMANO_PAGINA)) : 1;
 
   return (
     <section aria-labelledby="titulo-lista" className="tarjeta">
       <h2 id="titulo-lista">Pedidos de la zona en {campana}</h2>
-      {isPending && <p role="status">Cargando pedidos…</p>}
-      {isError && (
-        <div role="alert">
-          <p>No se pudieron cargar los pedidos.</p>
+      {isPending && !sinConexion && <p role="status">Cargando pedidos…</p>}
+      {(sinConexion || (isError && !isFetching)) && (
+        <div role="alert" className="aviso aviso-lista">
+          <p>
+            <strong>{sinConexion ? 'Sin conexión.' : 'No se pudieron cargar los pedidos.'}</strong>{' '}
+            {sinConexion && 'Revisa la señal; los pedidos se cargarán al volver la conexión.'}
+            {data && ' Los datos que ves pueden no estar actualizados.'}
+          </p>
           <button type="button" onClick={() => void refetch()}>
-            Reintentar
+            Recargar
           </button>
         </div>
       )}

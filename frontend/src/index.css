@@ -62,6 +62,7 @@ button { transition: background-color 0.15s, color 0.15s; }
 .resumen-errores { border: 2px solid var(--error); border-radius: 0.375rem; padding: 0.5rem 1rem; margin-bottom: 1rem; }
 .resumen-errores a { color: var(--error); }
 .aviso { border-left: 4px solid #8a5a00; background: #fff7e0; padding: 0.5rem 0.75rem; margin-top: 1rem; }
+.aviso-lista { margin: 0 0 1rem; }
 .modal {
   width: min(24rem, calc(100% - 2rem)); border: 0; border-top: 6px solid var(--exito); border-radius: 0.5rem;
   padding: 1.25rem; color: inherit;

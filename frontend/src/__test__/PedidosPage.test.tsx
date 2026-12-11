@@ -1,7 +1,8 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import axe from 'axe-core';
+import { onlineManager } from '@tanstack/react-query';
 import App from '../App';
 import { pedidosService } from '../services/pedidosService';
 import { errorAxios, listaConUno, listaVacia, pedidoS1 } from './datos';
@@ -20,6 +21,32 @@ describe('pantalla de pedidos', () => {
   beforeEach(() => {
     vi.resetAllMocks();
     servicio.listar.mockResolvedValue(listaVacia);
+  });
+
+  afterEach(() => onlineManager.setOnline(true));
+
+  it('sin conexión avisa en el listado y permite recargar', async () => {
+    const usuario = userEvent.setup();
+    onlineManager.setOnline(false);
+    servicio.listar.mockResolvedValue(listaConUno);
+    render(<App />);
+    await usuario.selectOptions(screen.getByLabelText('Sesión simulada'), 'dev-gerente-lz0331');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Sin conexión.');
+    expect(screen.queryByText('Cargando pedidos…')).not.toBeInTheDocument();
+
+    act(() => onlineManager.setOnline(true));
+    await usuario.click(screen.getByRole('button', { name: 'Recargar' }));
+    expect(await screen.findByRole('table')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('si la API falla muestra el error con el botón Recargar', async () => {
+    servicio.listar.mockRejectedValue(errorAxios(500));
+    render(<App />);
+    const alerta = await screen.findByRole('alert', {}, { timeout: 4000 });
+    expect(alerta).toHaveTextContent('No se pudieron cargar los pedidos.');
+    expect(within(alerta).getByRole('button', { name: 'Recargar' })).toBeInTheDocument();
   });
 
   it('no tiene violaciones de accesibilidad automáticas', async () => {
