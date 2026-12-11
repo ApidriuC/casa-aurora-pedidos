@@ -12,8 +12,8 @@ import {
   idCampo,
   soloDigitos,
 } from '../utils/validacion';
-import { formatoPesos } from '../utils/formato';
 import { ResumenErrores, type ErrorVisible } from './ResumenErrores';
+import { ConfirmacionPedido } from './ConfirmacionPedido';
 
 const IconoBasura = () => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
@@ -52,6 +52,7 @@ export function FormularioPedido({ token, alRegistrar }: Props) {
     handleSubmit,
     reset,
     setError,
+    setFocus,
     formState: { errors },
   } = useForm<SolicitudPedido>({
     resolver: yupResolver(esquemaPedido),
@@ -78,10 +79,12 @@ export function FormularioPedido({ token, alRegistrar }: Props) {
     };
   };
   const [intentoFallido, setIntentoFallido] = useState(0);
+  const [confirmado, setConfirmado] = useState<Pedido | null>(null);
 
   const registrado = useCallback(
     (pedido: Pedido) => {
       reset({ asesora: '', lineas: [lineaVacia] });
+      setConfirmado(pedido);
       alRegistrar(pedido);
     },
     [reset, alRegistrar],
@@ -230,20 +233,15 @@ export function FormularioPedido({ token, alRegistrar }: Props) {
             </button>
           </div>
         )}
-        {estado.tipo === 'registrado' && (
-          <div className="exito">
-            <p>
-              <strong>Pedido registrado</strong> para {estado.pedido.asesora} en la campaña {estado.pedido.campana}.
-            </p>
-            <dl>
-              <dt>Ganancia ({estado.pedido.porcentaje_ganancia} %)</dt>
-              <dd>{formatoPesos(estado.pedido.ganancia)}</dd>
-              <dt>Valor a pagar</dt>
-              <dd>{formatoPesos(estado.pedido.valor_a_pagar)}</dd>
-            </dl>
-          </div>
-        )}
       </div>
+
+      <ConfirmacionPedido
+        pedido={confirmado}
+        alCerrar={() => {
+          setConfirmado(null);
+          setFocus('asesora');
+        }}
+      />
     </section>
   );
 }

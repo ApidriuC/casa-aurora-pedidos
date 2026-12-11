@@ -112,12 +112,15 @@ describe('pantalla de pedidos', () => {
     await llenarPedido(usuario);
     await usuario.click(screen.getByRole('button', { name: 'Registrar pedido' }));
 
-    const estado = await screen.findByText(/Pedido registrado/);
-    const panel = estado.closest('div')!;
-    expect(panel).toHaveTextContent('C-17');
-    expect(panel).toHaveTextContent(/128\.640/);
-    expect(panel).toHaveTextContent(/306\.160/);
+    const modal = await screen.findByRole('dialog', { name: 'Pedido registrado' });
+    expect(modal).toHaveTextContent('C-17');
+    expect(modal).toHaveTextContent(/128\.640/);
+    expect(modal).toHaveTextContent(/306\.160/);
     expect(screen.getByLabelText('Código de la asesora')).toHaveValue('');
+
+    await usuario.click(within(modal).getByRole('button', { name: 'Aceptar' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Código de la asesora')).toHaveFocus();
   });
 
   it('si se cae la señal conserva el pedido y reintenta con la misma clave', async () => {
@@ -145,7 +148,8 @@ describe('pantalla de pedidos', () => {
     render(<App />);
     await llenarPedido(usuario);
     await usuario.click(screen.getByRole('button', { name: 'Registrar pedido' }));
-    await screen.findByText(/Pedido registrado/);
+    const modal = await screen.findByRole('dialog', { name: 'Pedido registrado' });
+    await usuario.click(within(modal).getByRole('button', { name: 'Aceptar' }));
     await llenarPedido(usuario);
     await usuario.click(screen.getByRole('button', { name: 'Registrar pedido' }));
     await waitFor(() => expect(servicio.registrar).toHaveBeenCalledTimes(2));
