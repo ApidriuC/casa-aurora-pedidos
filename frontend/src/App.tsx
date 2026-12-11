@@ -10,11 +10,19 @@ export function crearQueryClient() {
 
 export default function App({ queryClient = crearQueryClient() }: { queryClient?: QueryClient }) {
   const [sesion, setSesion] = useState<Sesion>(SESIONES_SIMULADAS[0]);
+  const [sinEnviar, setSinEnviar] = useState(0);
 
   return (
     <QueryClientProvider client={queryClient}>
       <header className="encabezado">
-        <h1>Pedidos de la zona {sesion.zona}</h1>
+        <div className="encabezado-titulo">
+          <h1>Pedidos de la zona {sesion.zona}</h1>
+          {sinEnviar > 0 && (
+            <a href="#titulo-cola" className="contador-cola">
+              {sinEnviar === 1 ? '1 pedido sin enviar' : `${sinEnviar} pedidos sin enviar`}
+            </a>
+          )}
+        </div>
         <label htmlFor="sesion">Sesión simulada</label>
         <select
           id="sesion"
@@ -29,7 +37,7 @@ export default function App({ queryClient = crearQueryClient() }: { queryClient?
         </select>
       </header>
       <main>
-        <PedidosPage key={sesion.token} sesion={sesion} />
+        <PedidosPage key={sesion.token} sesion={sesion} alCambiarCola={setSinEnviar} />
       </main>
     </QueryClientProvider>
   );

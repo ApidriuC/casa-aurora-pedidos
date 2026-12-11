@@ -17,7 +17,11 @@ h1 { font-size: 1.25rem; margin: 0; }
 h2 { font-size: 1.125rem; margin-top: 0; }
 h3 { font-size: 1rem; }
 
-.encabezado { background: var(--primario); color: #fff; padding: 0.75rem; display: grid; gap: 0.25rem; }
+.encabezado { background: var(--primario); color: #fff; padding: 0.75rem; display: grid; gap: 0.25rem; position: sticky; top: 0; z-index: 10; }
+.encabezado-titulo { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.contador-cola { background: #ffe08a; color: #3d2a00; border-radius: 1rem; padding: 0.25rem 0.75rem; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.contador-cola:hover, .contador-cola:focus-visible { text-decoration: underline; }
+#titulo-cola { scroll-margin-top: 7rem; }
 .encabezado select { max-width: 20rem; }
 
 .tarjeta { background: #fff; border-radius: 0.5rem; padding: 1rem; }

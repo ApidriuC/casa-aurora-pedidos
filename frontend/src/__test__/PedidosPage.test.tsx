@@ -172,6 +172,7 @@ describe('pantalla de pedidos', () => {
     await llenarPedido(usuario, 'AS-50388');
     await usuario.click(screen.getByRole('button', { name: 'Registrar pedido' }));
     expect(within(cola).getAllByText('Pendiente — NO registrado')).toHaveLength(2);
+    expect(screen.getByRole('banner')).toHaveTextContent('2 pedidos sin enviar');
     expect(servicio.registrar).toHaveBeenCalledTimes(1);
     expect(localStorage.length + sessionStorage.length).toBe(0);
 
@@ -185,6 +186,7 @@ describe('pantalla de pedidos', () => {
     expect(await screen.findByText('Registrados al volver la señal')).toBeInTheDocument();
     expect(screen.queryByText('Pendiente — NO registrado')).not.toBeInTheDocument();
     expect(screen.queryByText(/quedó en la cola de envío/)).not.toBeInTheDocument();
+    expect(screen.getByRole('banner')).not.toHaveTextContent('sin enviar');
   });
 
   it('eliminar de la cola pide confirmación en una ventana y Cancelar lo conserva', async () => {

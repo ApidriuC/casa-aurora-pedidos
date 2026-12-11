@@ -57,9 +57,10 @@ const aplanarErrores = (errores: FieldErrors<SolicitudPedido>): ErrorVisible[] =
 interface Props {
   token: string;
   alRegistrar: (pedido: Pedido) => void;
+  alCambiarCola?: (sinEnviar: number) => void;
 }
 
-export function FormularioPedido({ token, alRegistrar }: Props) {
+export function FormularioPedido({ token, alRegistrar, alCambiarCola }: Props) {
   const {
     register,
     control,
@@ -102,6 +103,12 @@ export function FormularioPedido({ token, alRegistrar }: Props) {
   useEffect(() => {
     if (cola.pendientes === 0) setAvisoCola('');
   }, [cola.pendientes]);
+
+  const sinEnviar = cola.cola.length;
+  useEffect(() => {
+    alCambiarCola?.(sinEnviar);
+  }, [sinEnviar, alCambiarCola]);
+  useEffect(() => () => alCambiarCola?.(0), [alCambiarCola]);
 
   const aplicarRechazo = useCallback(
     (rechazo?: Rechazo) => {
