@@ -16,6 +16,7 @@ import { ResumenErrores, type ErrorVisible } from './ResumenErrores';
 import { ConfirmacionPedido } from './ConfirmacionPedido';
 import { ColaPendientes } from './ColaPendientes';
 import { ConfirmarEliminacion } from './ConfirmarEliminacion';
+import { AlertaRechazos } from './AlertaRechazos';
 
 const IconoBasura = () => (
   <svg
@@ -147,6 +148,8 @@ export function FormularioPedido({ token, alRegistrar }: Props) {
     <>
       <section aria-labelledby="titulo-formulario" className="tarjeta">
         <h2 id="titulo-formulario">Nuevo pedido</h2>
+
+        <AlertaRechazos cola={cola.cola} />
 
         <ResumenErrores errores={listaErrores} intento={intentoFallido} />
 

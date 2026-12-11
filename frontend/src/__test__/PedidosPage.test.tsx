@@ -236,10 +236,27 @@ describe('pantalla de pedidos', () => {
     expect(await within(cola).findByText('Rechazado')).toBeInTheDocument();
     expect(cola).toHaveTextContent('El producto no está en el catálogo de C-17.');
 
+    const alerta = screen.getByText('Un pedido de la cola no se registró:').closest('[role="alert"]')!;
+    expect(alerta).toHaveTextContent('AS-50211: El producto no está en el catálogo de C-17.');
+
     await usuario.click(within(cola).getByRole('button', { name: 'Corregir' }));
     expect(screen.getByLabelText('Código de la asesora')).toHaveValue('AS-50211');
     expect(screen.getByLabelText('Producto, línea 1')).toHaveAttribute('aria-invalid', 'true');
     expect(screen.queryByText('Rechazado')).not.toBeInTheDocument();
+    expect(screen.queryByText('Un pedido de la cola no se registró:')).not.toBeInTheDocument();
+  });
+
+  it('alerta cuando la asesora de un pedido de la cola no existe', async () => {
+    const usuario = userEvent.setup();
+    servicio.registrar.mockRejectedValue(errorAxios(404, { codigo: 'ASESORA_NO_ENCONTRADA' }));
+    render(<App />);
+    await act(async () => void window.dispatchEvent(new Event('offline')));
+    await llenarPedido(usuario, 'AS-00000');
+    await usuario.click(screen.getByRole('button', { name: 'Registrar pedido' }));
+    await act(async () => void window.dispatchEvent(new Event('online')));
+
+    const titulo = await screen.findByText('Un pedido de la cola no se registró:');
+    expect(titulo.closest('[role="alert"]')).toHaveTextContent('AS-00000: La asesora no existe o no pertenece a tu zona.');
   });
 
   it('pide confirmación antes de cerrar la página con pedidos en la cola', async () => {

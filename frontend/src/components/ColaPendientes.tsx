@@ -2,6 +2,7 @@ import type { Pedido } from '../interfaces/pedido';
 import type { PedidoEnCola } from '../hooks/useColaPedidos';
 import { PRODUCTOS_CAMPANA } from '../config/constants';
 import { formatoPesos } from '../utils/formato';
+import { motivoRechazo } from '../utils/rechazo';
 
 interface Props {
   cola: PedidoEnCola[];
@@ -13,14 +14,6 @@ interface Props {
 }
 
 const nombre = (codigo: string) => PRODUCTOS_CAMPANA.find((p) => p.codigo === codigo)?.descripcion;
-
-const motivo = (item: PedidoEnCola) => {
-  const r = item.rechazo;
-  if (!r) return '';
-  if (r.status === 404) return 'La asesora no existe o no pertenece a tu zona.';
-  if (r.errores?.length) return r.errores.map((e) => e.mensaje).join(' ');
-  return r.mensaje ?? 'No se pudo registrar el pedido.';
-};
 
 const ESTADOS = {
   pendiente: 'Pendiente — NO registrado',
@@ -40,8 +33,8 @@ export function ColaPendientes({ cola, sinConexion, registrados, alEliminar, alC
         {sinConexion && (
           <div className="aviso">
             <p>
-              <strong>Sin conexión.</strong> Puedes seguir registrando: los pedidos quedan aquí y se envían solos, en orden, al volver
-              la señal. <strong>No cierres ni recargues la página</strong>: la cola no se guarda en el celular.
+              <strong>Sin conexión.</strong> Puedes seguir registrando: los pedidos quedan aquí y se envían solos, en orden, al
+              volver la señal. <strong>No cierres ni recargues la página</strong>: la cola no se guarda en el celular.
             </p>
             {pendientes > 0 && (
               <button type="button" onClick={alReintentar}>
@@ -68,7 +61,7 @@ export function ColaPendientes({ cola, sinConexion, registrados, alEliminar, alC
                   </li>
                 ))}
               </ul>
-              {item.estado === 'rechazado' && <p className="error">{motivo(item)}</p>}
+              {item.estado === 'rechazado' && <p className="error">{motivoRechazo(item.rechazo)}</p>}
               <div className="item-cola-acciones">
                 {item.estado === 'rechazado' && (
                   <button type="button" className="secundario" onClick={() => alCorregir(item)}>
