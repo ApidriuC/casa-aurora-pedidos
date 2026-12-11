@@ -8,13 +8,13 @@ using Pedidos.Domain.Entidades;
 
 namespace Pedidos.Application.UseCases;
 
-public enum ResultadoRegistro { Creado, Repetido, Invalido, AsesoraNoEncontrada, CupoInsuficiente, ClaveReutilizada, SinCampanaVigente }
+public enum ResultadoRegistro { Creado, Repetido, Invalido, AsesoraNoEncontrada, CupoInsuficiente, ClaveReutilizada, SinCampanaVigente, Ocupado }
 
 public record RespuestaRegistro(ResultadoRegistro Resultado, PedidoDto? Pedido = null, IReadOnlyList<ErrorCampo>? Errores = null);
 
 public class RegistrarPedido(IPedidoRepositorio repositorio, ICampanas campanas, TimeProvider reloj, IValidator<RegistrarPedidoSolicitud> validador)
 {
-    private const int MaxIntentos = 5;
+    private const int MaxIntentos = 10;
     public static readonly TimeSpan VigenciaClave = TimeSpan.FromHours(24);
 
     public async Task<RespuestaRegistro> EjecutarAsync(Sesion sesion, string clave, RegistrarPedidoSolicitud solicitud, CancellationToken ct)
@@ -68,10 +68,12 @@ public class RegistrarPedido(IPedidoRepositorio repositorio, ICampanas campanas,
                 await repositorio.RegistrarAsync(pedido, asesora, ct);
                 return new(ResultadoRegistro.Creado, PedidoDto.Desde(pedido));
             }
-            catch (ConflictoConcurrenciaException) when (intento < MaxIntentos)
+            catch (ConflictoConcurrenciaException)
             {
                 // Otro pedido de la misma asesora (o la misma clave) se registró primero: se vuelve a liquidar con datos frescos.
                 repositorio.Descartar();
+                if (intento == MaxIntentos) return new(ResultadoRegistro.Ocupado);
+                await Task.Delay(Random.Shared.Next(5, 30), ct);
             }
         }
     }
