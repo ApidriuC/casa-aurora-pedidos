@@ -1,5 +1,5 @@
 # Registro de decisiones — DS-FS-20261119-semc
-Inicio: 17:15:24 · Fin de la Parte 1: 17:36 · Fin: (pendiente)
+Inicio: 17:15:24 · Fin de la Parte 1: 17:36 · Fin: 18:40:04
 
 ## Supuestos
 
