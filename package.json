@@ -1,0 +1,11 @@
+{
+  "name": "casa-aurora-pedidos",
+  "private": true,
+  "scripts": {
+    "instalar": "dotnet restore backend && npm --prefix frontend ci",
+    "test": "dotnet test backend --filter Categoria!=Rendimiento && npm --prefix frontend test",
+    "test:rendimiento": "dotnet test backend --filter Categoria=Rendimiento --logger \"console;verbosity=detailed\"",
+    "api": "dotnet run --project backend/src/Pedidos.WebApi --launch-profile http",
+    "web": "npm --prefix frontend run dev"
+  }
+}
