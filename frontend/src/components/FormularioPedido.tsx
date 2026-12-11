@@ -116,7 +116,9 @@ export function FormularioPedido({ token, alRegistrar }: Props) {
             {fields.map((field, i) => (
               <li key={field.id} className="linea">
                 <div className="campo">
-                  <label htmlFor={idCampo(`lineas.${i}.producto`)}>Producto, línea {i + 1}</label>
+                  <label htmlFor={idCampo(`lineas.${i}.producto`)}>
+                    Producto<span className="visualmente-oculto">, línea {i + 1}</span>
+                  </label>
                   <input
                     id={idCampo(`lineas.${i}.producto`)}
                     {...register(`lineas.${i}.producto`)}
@@ -133,7 +135,9 @@ export function FormularioPedido({ token, alRegistrar }: Props) {
                   )}
                 </div>
                 <div className="campo cantidad">
-                  <label htmlFor={idCampo(`lineas.${i}.cantidad`)}>Cantidad, línea {i + 1}</label>
+                  <label htmlFor={idCampo(`lineas.${i}.cantidad`)}>
+                    Cantidad<span className="visualmente-oculto">, línea {i + 1}</span>
+                  </label>
                   <input
                     id={idCampo(`lineas.${i}.cantidad`)}
                     type="number"
