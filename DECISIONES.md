@@ -266,13 +266,28 @@ Inicio: 17:15:24 · Fin de la Parte 1: 17:36 · Fin: (pendiente)
 - **Consecuencias y trade-offs:** La líder digita el código de memoria o del catálogo físico; el formato automático y el 404 del servidor evitan errores de forma.
 - **Dónde se ve:** `frontend/src/utils/validacion.ts` (`formatoAsesora`), `FormularioPedido.tsx`.
 
+### D-28 Cómo se ve la cola sin conexión
+- **Tema:** diseño
+- **Contexto:** Con la cola de D-21 la líder puede tener varios pedidos sin registrar mientras sigue digitando. El incidente de la v1 fue justo eso: pedidos que parecían guardados y no lo estaban. La líder debe saber en todo momento qué falta y qué falló.
+- **Alternativas consideradas:** (a) Solo un mensaje "sin conexión" en el formulario: no dice cuántos ni cuáles pedidos faltan. (b) Notificaciones emergentes que se cierran solas: se pierden en el ruido del cierre. (c) Un apartado fijo con cada pedido y su estado, más avisos que se mantienen mientras haya algo pendiente.
+- **Decisión:** (c):
+  - El apartado "Pedidos sin enviar" lista cada pedido con su estado: "Pendiente — NO registrado", "Enviando…" o "Rechazado" con el motivo.
+  - El encabezado, fijo arriba, muestra "N pedidos sin enviar" y lleva al apartado; así se ve aunque la líder esté abajo en el listado.
+  - Al encolar, un aviso confirma que el pedido quedó en la cola; se quita cuando ya no hay pendientes.
+  - Si un pedido se rechaza al volver la señal (asesora inexistente, sin cupo, producto fuera del catálogo), sale una alerta roja arriba del formulario con la asesora y el motivo, y queda hasta que se corrija o se elimine.
+  - **Corregir** lleva el pedido al formulario con el error en su campo; **Eliminar** pide confirmar en una ventana modal con Cancelar enfocado.
+  - Los registrados al volver la señal se listan con campaña, ganancia y valor a pagar para que la líder se los comunique a la asesora.
+- **Por qué:** Ningún pedido queda en un estado ambiguo y nada depende de que la líder recuerde qué digitó sin señal.
+- **Consecuencias y trade-offs:** Más elementos en pantalla durante una caída de señal; desaparecen solos cuando la cola se vacía.
+- **Dónde se ve:** `ColaPendientes.tsx`, `AlertaRechazos.tsx`, `ConfirmarEliminacion.tsx`, `App.tsx` (contador), `utils/rechazo.ts`, pruebas del cliente.
+
 ## Qué probé y qué no
 
 **Probé (automático, `npm test`):**
 - Las siete solicitudes del 19 de noviembre en orden, con ganancia, valor a pagar, deuda resultante, el rechazo por cupo de S6, la repetición de S1 en S7 y los totales del listado.
 - Bordes: formato de asesora; 0, 1, 30 y 31 líneas; cantidad 0, 1,5, 24 y 25; producto vacío o fuera del catálogo; falta de clave o clave no UUID; asesora inexistente y de otra zona (misma respuesta); gerente no registra; sin token; cada líder ve su zona; clave con otro cuerpo; vencimiento de 24 h; cambio de campaña en 23:59:59 / 00:00; parámetros del listado; paginación; `no-store` y ausencia de cupo y deuda; inmutabilidad en la base.
 - Concurrencia: 12 pedidos simultáneos de una asesora y 8 reenvíos simultáneos con la misma clave.
-- Cliente: cola sin señal (los pedidos quedan pendientes, se puede seguir registrando y eliminar; al volver la señal se envían en orden con la misma clave; un rechazo se puede corregir; se pide confirmar antes de cerrar la página), validación con las mismas reglas, errores del servidor en el campo correcto, confirmación con campaña, ganancia y valor a pagar, clave nueva para un pedido nuevo, nada en `localStorage`/`sessionStorage`, gerente sin formulario, totales, y axe sin violaciones (WCAG 2.0, 2.1 y 2.2 A/AA).
+- Cliente: cola sin señal (los pedidos quedan pendientes, se puede seguir registrando y eliminar; al volver la señal se envían en orden con la misma clave; eliminar pide confirmación en una ventana; un rechazo muestra una alerta con el motivo y se puede corregir; el encabezado cuenta los pendientes; se pide confirmar antes de cerrar la página), validación con las mismas reglas, errores del servidor en el campo correcto, confirmación con campaña, ganancia y valor a pagar, clave nueva para un pedido nuevo, nada en `localStorage`/`sessionStorage`, gerente sin formulario, totales, y axe sin violaciones (WCAG 2.0, 2.1 y 2.2 A/AA).
 
 **Medí (`npm run test:rendimiento`):** GET p95 = 2,5 ms con 2.000.000 de pedidos; POST p95 = 114 ms con 50 concurrentes (500 solicitudes).
 
