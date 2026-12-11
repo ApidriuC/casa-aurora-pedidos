@@ -50,6 +50,14 @@ describe('pantalla de pedidos', () => {
     expect(producto).toHaveAccessibleDescription('Código no encontrado en el catálogo de la campaña.');
   });
 
+  it('el código de la asesora toma el formato AS-NNNNN al escribir', async () => {
+    const usuario = userEvent.setup();
+    render(<App />);
+    const asesora = screen.getByLabelText('Código de la asesora');
+    await usuario.type(asesora, 'as 50211 99');
+    expect(asesora).toHaveValue('AS-50211');
+  });
+
   it('la cantidad solo acepta hasta 5 dígitos', async () => {
     const usuario = userEvent.setup();
     render(<App />);
@@ -62,7 +70,7 @@ describe('pantalla de pedidos', () => {
   it('valida en el cliente e indica la línea a corregir', async () => {
     const usuario = userEvent.setup();
     render(<App />);
-    await usuario.type(screen.getByLabelText('Código de la asesora'), '50211');
+    await usuario.type(screen.getByLabelText('Código de la asesora'), 'AS-502');
     await usuario.clear(screen.getByLabelText('Cantidad, línea 1'));
     await usuario.type(screen.getByLabelText('Cantidad, línea 1'), '30');
     await usuario.click(screen.getByRole('button', { name: 'Registrar pedido' }));

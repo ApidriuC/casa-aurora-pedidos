@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { campoServidorAFormulario, esquemaPedido } from '../utils/validacion';
+import { campoServidorAFormulario, esquemaPedido, formatoAsesora } from '../utils/validacion';
 
 const valido = { asesora: 'AS-50211', lineas: [{ producto: '10452', cantidad: 2 }] };
 const errorEn = async (datos: unknown) => {
@@ -33,5 +33,20 @@ describe('esquema del pedido (mismas reglas que el servidor)', () => {
 
   it('traduce el nombre de campo del servidor al del formulario', () => {
     expect(campoServidorAFormulario('lineas[1].cantidad')).toBe('lineas.1.cantidad');
+  });
+});
+
+describe('formato del código de asesora', () => {
+  it.each([
+    ['50211', 'AS-50211'],
+    ['as50211', 'AS-50211'],
+    ['AS-50211', 'AS-50211'],
+    ['AS-5021199', 'AS-50211'],
+    ['a', 'A'],
+    ['as-', 'AS-'],
+    ['x', ''],
+    ['AS-', 'AS-'],
+  ])('%s queda como %s', (escrito, esperado) => {
+    expect(formatoAsesora(escrito)).toBe(esperado);
   });
 });

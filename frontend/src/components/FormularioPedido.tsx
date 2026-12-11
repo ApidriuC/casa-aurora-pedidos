@@ -4,7 +4,14 @@ import { yupResolver } from '@hookform/resolvers/yup';
 import { MAX_LINEAS, PRODUCTOS_CAMPANA } from '../config/constants';
 import type { Pedido, SolicitudPedido } from '../interfaces/pedido';
 import { useEnvioPedido } from '../hooks/useEnvioPedido';
-import { MAX_DIGITOS_CANTIDAD, campoServidorAFormulario, esquemaPedido, idCampo, soloDigitos } from '../utils/validacion';
+import {
+  MAX_DIGITOS_CANTIDAD,
+  campoServidorAFormulario,
+  esquemaPedido,
+  formatoAsesora,
+  idCampo,
+  soloDigitos,
+} from '../utils/validacion';
 import { formatoPesos } from '../utils/formato';
 import { ResumenErrores, type ErrorVisible } from './ResumenErrores';
 
@@ -53,6 +60,12 @@ export function FormularioPedido({ token, alRegistrar }: Props) {
   });
   const { fields, append, remove } = useFieldArray({ control, name: 'lineas' });
   const lineasActuales = useWatch({ control, name: 'lineas' });
+
+  const campoAsesora = register('asesora');
+  const alEscribirAsesora = (e: ChangeEvent<HTMLInputElement>) => {
+    e.target.value = formatoAsesora(e.target.value);
+    return campoAsesora.onChange(e);
+  };
 
   const registrarCantidad = (i: number) => {
     const campo = register(`lineas.${i}.cantidad`, { setValueAs: (v) => (v === '' ? Number.NaN : Number(v)) });
@@ -110,8 +123,11 @@ export function FormularioPedido({ token, alRegistrar }: Props) {
             <label htmlFor={idCampo('asesora')}>Código de la asesora</label>
             <input
               id={idCampo('asesora')}
-              {...register('asesora')}
+              {...campoAsesora}
+              onChange={alEscribirAsesora}
               placeholder="AS-00000"
+              maxLength={8}
+              pattern="AS-[0-9]{5}"
               autoComplete="off"
               autoCapitalize="characters"
               spellCheck={false}
