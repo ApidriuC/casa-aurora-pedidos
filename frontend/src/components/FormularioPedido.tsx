@@ -8,6 +8,12 @@ import { campoServidorAFormulario, esquemaPedido, idCampo } from '../utils/valid
 import { formatoPesos } from '../utils/formato';
 import { ResumenErrores, type ErrorVisible } from './ResumenErrores';
 
+const IconoBasura = () => (
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    <path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6" />
+  </svg>
+);
+
 const lineaVacia = { producto: '', cantidad: 1 };
 
 const aplanarErrores = (errores: FieldErrors<SolicitudPedido>): ErrorVisible[] => {
@@ -115,6 +121,16 @@ export function FormularioPedido({ token, alRegistrar }: Props) {
           <ol className="lineas">
             {fields.map((field, i) => (
               <li key={field.id} className="linea">
+                <div className="linea-encabezado">
+                  <span className="linea-titulo" aria-hidden="true">
+                    Línea {i + 1}
+                  </span>
+                  {fields.length > 1 && (
+                    <button type="button" className="boton-icono" onClick={() => remove(i)} aria-label={`Quitar línea ${i + 1}`}>
+                      <IconoBasura />
+                    </button>
+                  )}
+                </div>
                 <div className="campo">
                   <label htmlFor={idCampo(`lineas.${i}.producto`)}>
                     Producto<span className="visualmente-oculto">, línea {i + 1}</span>
@@ -155,11 +171,6 @@ export function FormularioPedido({ token, alRegistrar }: Props) {
                     </p>
                   )}
                 </div>
-                {fields.length > 1 && (
-                  <button type="button" className="secundario" onClick={() => remove(i)} aria-label={`Quitar línea ${i + 1}`}>
-                    Quitar
-                  </button>
-                )}
               </li>
             ))}
           </ol>
