@@ -88,3 +88,15 @@ td:nth-child(n + 3), th:nth-child(n + 3) { text-align: right; }
 .visualmente-oculto {
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
 }
+
+.cola h2 { color: #7a4f00; }
+.lista-cola { list-style: none; padding: 0; margin: 0.75rem 0 0; display: grid; gap: 0.75rem; }
+.item-cola { border: 1px solid #c9c9d1; border-left: 4px solid #8a5a00; border-radius: 0.5rem; padding: 0.5rem 0.75rem; background: #fafafb; }
+.item-rechazado { border-left-color: var(--error); }
+.item-registrado { border-left-color: var(--exito); }
+.item-registrado p { margin: 0.25rem 0 0; }
+.item-cola-encabezado { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.etiqueta-estado { font-size: 0.875rem; font-weight: 600; }
+.item-cola-lineas { margin: 0.25rem 0; padding-left: 1.25rem; font-size: 0.9375rem; }
+.nombre-producto { color: #3d3d45; }
+.item-cola-acciones { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.25rem; }
