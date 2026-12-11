@@ -6,6 +6,9 @@ namespace Pedidos.Infrastructure.Persistencia;
 
 public class PedidoRepositorio(PedidosDbContext db) : IPedidoRepositorio
 {
+    // SQLite admite un solo escritor: encolar aquí evita esperas por bloqueo de la base. En SQL Server no hace falta.
+    private static readonly SemaphoreSlim Escritura = new(1, 1);
+
     public Task<Asesora?> ObtenerAsesoraAsync(string codigo, CancellationToken ct) =>
         db.Asesoras.FirstOrDefaultAsync(a => a.Codigo == codigo, ct);
 
@@ -18,6 +21,7 @@ public class PedidoRepositorio(PedidosDbContext db) : IPedidoRepositorio
     public async Task RegistrarAsync(Pedido pedido, Asesora asesora, CancellationToken ct)
     {
         db.Pedidos.Add(pedido);
+        await Escritura.WaitAsync(ct);
         try
         {
             await db.SaveChangesAsync(ct);
@@ -25,6 +29,10 @@ public class PedidoRepositorio(PedidosDbContext db) : IPedidoRepositorio
         catch (DbUpdateException)
         {
             throw new ConflictoConcurrenciaException();
+        }
+        finally
+        {
+            Escritura.Release();
         }
     }
 
