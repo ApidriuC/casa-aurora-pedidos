@@ -1,0 +1,146 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import axe from 'axe-core';
+import App from '../App';
+import { pedidosService } from '../services/pedidosService';
+import { errorAxios, listaConUno, listaVacia, pedidoS1 } from './datos';
+
+vi.mock('../services/pedidosService', () => ({ pedidosService: { registrar: vi.fn(), listar: vi.fn() } }));
+const servicio = vi.mocked(pedidosService);
+
+const llenarPedido = async (usuario: ReturnType<typeof userEvent.setup>) => {
+  await usuario.type(screen.getByLabelText('Código de la asesora'), 'AS-50211');
+  await usuario.type(screen.getByLabelText('Producto, línea 1'), '10452');
+  await usuario.clear(screen.getByLabelText('Cantidad, línea 1'));
+  await usuario.type(screen.getByLabelText('Cantidad, línea 1'), '2');
+};
+
+describe('pantalla de pedidos', () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    servicio.listar.mockResolvedValue(listaVacia);
+  });
+
+  it('no tiene violaciones de accesibilidad automáticas', async () => {
+    servicio.listar.mockResolvedValue(listaConUno);
+    const { container } = render(<App />);
+    await screen.findByRole('table');
+    const resultado = await axe.run(container, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] });
+    expect(resultado.violations).toEqual([]);
+  });
+
+  it('valida en el cliente e indica la línea a corregir', async () => {
+    const usuario = userEvent.setup();
+    render(<App />);
+    await usuario.type(screen.getByLabelText('Código de la asesora'), '50211');
+    await usuario.clear(screen.getByLabelText('Cantidad, línea 1'));
+    await usuario.type(screen.getByLabelText('Cantidad, línea 1'), '30');
+    await usuario.click(screen.getByRole('button', { name: 'Registrar pedido' }));
+
+    const resumen = await screen.findByRole('alert');
+    expect(within(resumen).getByText(/Asesora: Usa el formato/)).toBeInTheDocument();
+    expect(within(resumen).getByText(/Línea 1, cantidad/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Cantidad, línea 1')).toHaveAttribute('aria-invalid', 'true');
+    expect(servicio.registrar).not.toHaveBeenCalled();
+  });
+
+  it('muestra los errores del servidor en la línea correspondiente', async () => {
+    const usuario = userEvent.setup();
+    servicio.registrar.mockRejectedValue(
+      errorAxios(400, { errores: [{ campo: 'lineas[0].producto', mensaje: 'El producto 99999 no está en el catálogo de C-17.' }] }),
+    );
+    render(<App />);
+    await llenarPedido(usuario);
+    await usuario.click(screen.getByRole('button', { name: 'Registrar pedido' }));
+
+    expect(await screen.findByText('El producto 99999 no está en el catálogo de C-17.', { selector: 'p' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Producto, línea 1')).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('al registrar muestra campaña, ganancia y valor a pagar', async () => {
+    const usuario = userEvent.setup();
+    servicio.registrar.mockResolvedValue(pedidoS1);
+    render(<App />);
+    await llenarPedido(usuario);
+    await usuario.click(screen.getByRole('button', { name: 'Registrar pedido' }));
+
+    const estado = await screen.findByText(/Pedido registrado/);
+    const panel = estado.closest('div')!;
+    expect(panel).toHaveTextContent('C-17');
+    expect(panel).toHaveTextContent(/128\.640/);
+    expect(panel).toHaveTextContent(/306\.160/);
+    expect(screen.getByLabelText('Código de la asesora')).toHaveValue('');
+  });
+
+  it('si se cae la señal conserva el pedido y reintenta con la misma clave', async () => {
+    const usuario = userEvent.setup();
+    servicio.registrar.mockRejectedValueOnce(errorAxios()).mockResolvedValueOnce(pedidoS1);
+    render(<App />);
+    await llenarPedido(usuario);
+    await usuario.click(screen.getByRole('button', { name: 'Registrar pedido' }));
+
+    expect(await screen.findByText(/el pedido aún NO está registrado/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Código de la asesora')).toBeDisabled();
+    expect(screen.getByLabelText('Código de la asesora')).toHaveValue('AS-50211');
+
+    await act(async () => void window.dispatchEvent(new Event('online')));
+
+    await screen.findByText(/Pedido registrado/);
+    const [primera, segunda] = servicio.registrar.mock.calls;
+    expect(segunda[1]).toBe(primera[1]);
+    expect(segunda[2]).toEqual(primera[2]);
+  });
+
+  it('un pedido nuevo usa otra clave de idempotencia', async () => {
+    const usuario = userEvent.setup();
+    servicio.registrar.mockResolvedValue(pedidoS1);
+    render(<App />);
+    await llenarPedido(usuario);
+    await usuario.click(screen.getByRole('button', { name: 'Registrar pedido' }));
+    await screen.findByText(/Pedido registrado/);
+    await llenarPedido(usuario);
+    await usuario.click(screen.getByRole('button', { name: 'Registrar pedido' }));
+    await waitFor(() => expect(servicio.registrar).toHaveBeenCalledTimes(2));
+    expect(servicio.registrar.mock.calls[0][1]).not.toBe(servicio.registrar.mock.calls[1][1]);
+  });
+
+  it('sin cupo muestra un mensaje sin montos de cupo ni deuda', async () => {
+    const usuario = userEvent.setup();
+    servicio.registrar.mockRejectedValue(
+      errorAxios(409, { codigo: 'CUPO_INSUFICIENTE', mensaje: 'La asesora no tiene cupo suficiente para este pedido.' }),
+    );
+    render(<App />);
+    await llenarPedido(usuario);
+    await usuario.click(screen.getByRole('button', { name: 'Registrar pedido' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('no tiene cupo suficiente');
+  });
+
+  it('no guarda datos de asesoras ni pedidos en el almacenamiento del navegador', async () => {
+    const usuario = userEvent.setup();
+    servicio.listar.mockResolvedValue(listaConUno);
+    servicio.registrar.mockRejectedValueOnce(errorAxios());
+    render(<App />);
+    await llenarPedido(usuario);
+    await usuario.click(screen.getByRole('button', { name: 'Registrar pedido' }));
+    await screen.findByText(/aún NO está registrado/);
+    expect(localStorage.length).toBe(0);
+    expect(sessionStorage.length).toBe(0);
+  });
+
+  it('el gerente ve el listado pero no el formulario', async () => {
+    const usuario = userEvent.setup();
+    servicio.listar.mockResolvedValue(listaConUno);
+    render(<App />);
+    await usuario.selectOptions(screen.getByLabelText('Sesión simulada'), 'dev-gerente-lz0331');
+    expect(await screen.findByRole('table')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Registrar pedido' })).not.toBeInTheDocument();
+  });
+
+  it('muestra los totales de la campaña', async () => {
+    servicio.listar.mockResolvedValue(listaConUno);
+    render(<App />);
+    const totales = await screen.findByText('Ganancia', { selector: 'dt' });
+    expect(totales.parentElement).toHaveTextContent(/128\.640/);
+  });
+});
