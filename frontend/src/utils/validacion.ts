@@ -25,6 +25,10 @@ export const esquemaPedido = yup.object({
     .required(),
 });
 
+export const MAX_DIGITOS_CANTIDAD = 5;
+
+export const soloDigitos = (valor: string) => valor.replace(/\D/g, '').slice(0, MAX_DIGITOS_CANTIDAD);
+
 // El servidor nombra los campos como "lineas[1].cantidad"; el formulario como "lineas.1.cantidad".
 export const campoServidorAFormulario = (campo: string) => campo.replace(/\[(\d+)\]/g, '.$1');
 

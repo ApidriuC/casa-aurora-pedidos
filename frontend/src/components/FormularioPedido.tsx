@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ChangeEvent } from 'react';
 import { useFieldArray, useForm, useWatch, type FieldErrors, type Path } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
-import { MAX_CANTIDAD, MAX_LINEAS, PRODUCTOS_CAMPANA } from '../config/constants';
+import { MAX_LINEAS, PRODUCTOS_CAMPANA } from '../config/constants';
 import type { Pedido, SolicitudPedido } from '../interfaces/pedido';
 import { useEnvioPedido } from '../hooks/useEnvioPedido';
-import { campoServidorAFormulario, esquemaPedido, idCampo } from '../utils/validacion';
+import { MAX_DIGITOS_CANTIDAD, campoServidorAFormulario, esquemaPedido, idCampo, soloDigitos } from '../utils/validacion';
 import { formatoPesos } from '../utils/formato';
 import { ResumenErrores, type ErrorVisible } from './ResumenErrores';
 
@@ -53,6 +53,17 @@ export function FormularioPedido({ token, alRegistrar }: Props) {
   });
   const { fields, append, remove } = useFieldArray({ control, name: 'lineas' });
   const lineasActuales = useWatch({ control, name: 'lineas' });
+
+  const registrarCantidad = (i: number) => {
+    const campo = register(`lineas.${i}.cantidad`, { setValueAs: (v) => (v === '' ? Number.NaN : Number(v)) });
+    return {
+      ...campo,
+      onChange: (e: ChangeEvent<HTMLInputElement>) => {
+        e.target.value = soloDigitos(e.target.value);
+        return campo.onChange(e);
+      },
+    };
+  };
   const [intentoFallido, setIntentoFallido] = useState(0);
 
   const registrado = useCallback(
@@ -162,12 +173,12 @@ export function FormularioPedido({ token, alRegistrar }: Props) {
                   </label>
                   <input
                     id={idCampo(`lineas.${i}.cantidad`)}
-                    type="number"
-                    min={1}
-                    max={MAX_CANTIDAD}
-                    step={1}
+                    type="text"
                     inputMode="numeric"
-                    {...register(`lineas.${i}.cantidad`, { valueAsNumber: true })}
+                    pattern="[0-9]*"
+                    maxLength={MAX_DIGITOS_CANTIDAD}
+                    autoComplete="off"
+                    {...registrarCantidad(i)}
                     aria-invalid={!!mensaje(`lineas.${i}.cantidad`)}
                     aria-describedby={descripcion(`lineas.${i}.cantidad`)}
                   />

@@ -50,6 +50,15 @@ describe('pantalla de pedidos', () => {
     expect(producto).toHaveAccessibleDescription('Código no encontrado en el catálogo de la campaña.');
   });
 
+  it('la cantidad solo acepta hasta 5 dígitos', async () => {
+    const usuario = userEvent.setup();
+    render(<App />);
+    const cantidad = screen.getByLabelText('Cantidad, línea 1');
+    await usuario.clear(cantidad);
+    await usuario.type(cantidad, '12a-3.45678');
+    expect(cantidad).toHaveValue('12345');
+  });
+
   it('valida en el cliente e indica la línea a corregir', async () => {
     const usuario = userEvent.setup();
     render(<App />);
