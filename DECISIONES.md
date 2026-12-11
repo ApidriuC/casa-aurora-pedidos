@@ -204,14 +204,14 @@ Inicio: 17:15:24 · Fin de la Parte 1: 17:36 · Fin: (pendiente)
 - **Consecuencias y trade-offs:** Integrarlo a single-spa requiere el adaptador de LD.
 - **Dónde se ve:** `frontend/`.
 
-### D-21 Sin señal: nada en el celular, formulario bloqueado y reintento con la misma clave
+### D-21 Sin señal: cola de pedidos en memoria
 - **Tema:** diseño
-- **Contexto:** Si la señal se cae, la líder no debe volver a digitar y la asesora no debe quedar con dos pedidos. Ley 1581: nada de asesoras en el celular. La v1 perdió pedidos por su cola local.
-- **Alternativas consideradas:** (a) Cola en `localStorage`/IndexedDB como la v1: es lo que falló y viola la Ley 1581. (b) Service Worker con *background sync*: también persiste en el celular y no funciona en todos los navegadores. (c) Cola de varios pedidos en memoria: la líder sigue digitando, pero más estados que manejar. (d) Un pedido a la vez: la clave se crea al enviar y se conserva hasta tener respuesta definitiva; el formulario queda bloqueado con los datos; se reintenta solo al volver la señal y cada 10 s.
-- **Decisión:** (d).
-- **Por qué:** Es la opción más simple que no pierde ni duplica: un pedido se confirma solo con 201 y un reintento nunca crea otro pedido.
-- **Consecuencias y trade-offs:** Sin señal la líder espera para el siguiente pedido (RIESGOS R2). Si cierra la pestaña, pierde lo no confirmado (RIESGOS R1), pero la pantalla lo dice claro.
-- **Dónde se ve:** `hooks/useEnvioPedido.ts`, `FormularioPedido.tsx`, pruebas del cliente.
+- **Contexto:** Si la señal se cae, la líder no debe volver a digitar y la asesora no debe quedar con dos pedidos. En la reunión de cierre la señal 4G se cae varios minutos y ahí se digitan casi todos los pedidos. Ley 1581: nada de asesoras ni pedidos en el celular. La v1 perdió pedidos por su cola en el almacenamiento local.
+- **Alternativas consideradas:** (a) Cola en `localStorage`/IndexedDB como la v1: sobrevive a recargar la página, pero incumple la Ley 1581 y fue la causa del incidente. (b) Service Worker con *background sync*: también guarda en el celular. (c) Un pedido a la vez, con el formulario bloqueado hasta la confirmación: lo más simple, pero frena a la líder justo en el cierre. (d) Cola de varios pedidos en memoria.
+- **Decisión:** (d). Cada pedido entra a la cola con su clave de idempotencia. Con señal y cola vacía se envía de inmediato y se confirma en la ventana modal (o vuelve al formulario con los errores). Sin señal queda en el apartado "Pedidos sin enviar" como "Pendiente — NO registrado"; la líder sigue digitando y puede eliminar pendientes. Al volver la señal (evento `online` o cada 10 s) se envían en orden, uno por uno, con su misma clave. Los aceptados pasan a "Registrados al volver la señal" con ganancia y valor a pagar; los rechazados quedan marcados con el motivo y se pueden corregir o eliminar.
+- **Por qué:** Cumple el enunciado (no se redigita, no se duplica, nada en el celular) y no frena la producción en el cierre.
+- **Consecuencias y trade-offs:** Si se recarga o se cierra la pestaña, o Android la cierra, se pierden los pendientes (RIESGOS R1); la pantalla lo advierte y el navegador pide confirmar antes de cerrar. Sin señal la asesora no conoce su ganancia ni si tiene cupo hasta que se envía (RIESGOS R2).
+- **Dónde se ve:** `hooks/useColaPedidos.ts`, `components/ColaPendientes.tsx`, `FormularioPedido.tsx`, pruebas del cliente.
 
 ### D-22 Accesibilidad WCAG 2.2 AA
 - **Tema:** diseño
@@ -272,7 +272,7 @@ Inicio: 17:15:24 · Fin de la Parte 1: 17:36 · Fin: (pendiente)
 - Las siete solicitudes del 19 de noviembre en orden, con ganancia, valor a pagar, deuda resultante, el rechazo por cupo de S6, la repetición de S1 en S7 y los totales del listado.
 - Bordes: formato de asesora; 0, 1, 30 y 31 líneas; cantidad 0, 1,5, 24 y 25; producto vacío o fuera del catálogo; falta de clave o clave no UUID; asesora inexistente y de otra zona (misma respuesta); gerente no registra; sin token; cada líder ve su zona; clave con otro cuerpo; vencimiento de 24 h; cambio de campaña en 23:59:59 / 00:00; parámetros del listado; paginación; `no-store` y ausencia de cupo y deuda; inmutabilidad en la base.
 - Concurrencia: 12 pedidos simultáneos de una asesora y 8 reenvíos simultáneos con la misma clave.
-- Cliente: validación con las mismas reglas, errores del servidor en el campo correcto, confirmación con campaña, ganancia y valor a pagar, reintento con la misma clave al volver la señal, clave nueva para un pedido nuevo, nada en `localStorage`/`sessionStorage`, gerente sin formulario, totales, y axe sin violaciones (WCAG 2.0, 2.1 y 2.2 A/AA).
+- Cliente: cola sin señal (los pedidos quedan pendientes, se puede seguir registrando y eliminar; al volver la señal se envían en orden con la misma clave; un rechazo se puede corregir; se pide confirmar antes de cerrar la página), validación con las mismas reglas, errores del servidor en el campo correcto, confirmación con campaña, ganancia y valor a pagar, clave nueva para un pedido nuevo, nada en `localStorage`/`sessionStorage`, gerente sin formulario, totales, y axe sin violaciones (WCAG 2.0, 2.1 y 2.2 A/AA).
 
 **Medí (`npm run test:rendimiento`):** GET p95 = 2,5 ms con 2.000.000 de pedidos; POST p95 = 114 ms con 50 concurrentes (500 solicitudes).
 
@@ -289,13 +289,11 @@ Inicio: 17:15:24 · Fin de la Parte 1: 17:36 · Fin: (pendiente)
 - **Migraciones de EF Core:** `EnsureCreated` basta para correr local; en producción se generan migraciones para SQL Server.
 - **Endpoint de catálogo o de campañas:** el contrato dice que solo hay dos endpoints, y el catálogo en el celular fue parte del incidente.
 - **Swagger, Docker y despliegue:** no se piden.
-- **Aviso `beforeunload`** al cerrar la pestaña con un pedido sin confirmar.
 - **Pruebas E2E con navegador real (Playwright).**
 
 ## Si tuviera más tiempo
 
-1. Cola en memoria de varios pedidos sin confirmar, cada uno con su clave, para que la líder siga digitando sin señal (RIESGOS R2).
-2. SQL Server con migraciones y una prueba de carga con k6 simulando el cierre.
-3. Entra ID real (D-14) y cupo centralizado con el sistema comercial (RIESGOS R4 y R5).
-4. Campañas, catálogo y escala desde configuración en vez de código.
-5. Playwright + axe en Chrome, Edge y Firefox, y prueba en un Android de gama baja.
+1. SQL Server con migraciones y una prueba de carga con k6 simulando el cierre.
+2. Entra ID real (D-14) y cupo centralizado con el sistema comercial (RIESGOS R4 y R5).
+3. Campañas, catálogo y escala desde configuración en vez de código.
+4. Playwright + axe en Chrome, Edge y Firefox, y prueba en un Android de gama baja.

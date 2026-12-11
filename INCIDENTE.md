@@ -37,11 +37,11 @@ El catálogo de C-17 tiene 2.400 productos, unos 190 KB por pedido. Caben unos *
 | Problema de la v1 | En este corte |
 |---|---|
 | Copia del catálogo en el celular | El celular no tiene catálogo ni precios. Solo el servidor liquida. |
-| Pedidos guardados en el almacenamiento local | Nada se guarda en el celular: los datos solo viven en memoria mientras se envían (Ley 1581). |
+| Cola en el almacenamiento local (límite de 5 MB) | La cola vive solo en memoria, sin catálogo y sin ese límite. Nada queda en el celular (Ley 1581). |
 | "Pedido guardado" antes de registrar | "Pedido registrado" se muestra **solo con el 201 del servidor**, junto con la campaña, la ganancia y el valor a pagar. |
-| Error silencioso | Sin señal se muestra "el pedido aún NO está registrado", el formulario queda bloqueado con los datos y se reintenta solo. |
+| Error silencioso y pendientes invisibles | Sin señal el pedido queda en el apartado "Pedidos sin enviar" como "Pendiente — NO registrado". La líder sigue digitando, ve cada pendiente y puede eliminarlo. Al volver la señal se envían solos y cada uno muestra su resultado. |
 | Reenvío puede duplicar | Cada pedido tiene una clave de idempotencia que no cambia entre reintentos. El servidor tiene un índice único por zona y clave. |
 | Rechazo por cupo avisado tarde | El rechazo llega en el momento, con la asesora presente. |
 | Sin forma de verificar | El listado de la zona (con totales) viene del servidor: la líder puede contar lo que realmente quedó. |
 
-Pruebas que lo cubren: `PedidosPage.test.tsx` ("si se cae la señal conserva el pedido y reintenta con la misma clave", "no guarda datos… en el almacenamiento del navegador") y `ConcurrenciaTests` (reenvíos simultáneos con la misma clave registran un solo pedido).
+Pruebas que lo cubren: `PedidosPage.test.tsx` ("sin señal el pedido queda en la cola y se puede seguir registrando", "se puede eliminar un pedido de la cola…", "un rechazo al volver la señal…") y `ConcurrenciaTests` (reenvíos simultáneos con la misma clave registran un solo pedido).

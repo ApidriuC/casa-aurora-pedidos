@@ -63,7 +63,7 @@ El cliente **no** puede calcular el valor del pedido porque no tiene precios (de
 2. **Muestra el mínimo como ayuda** para que la líder lo sepa antes de enviar:
    - `frontend/src/config/constants.ts`: `export const PEDIDO_MINIMO = Number(import.meta.env.VITE_PEDIDO_MINIMO ?? 0);`
    - `frontend/src/components/FormularioPedido.tsx`, debajo del título "Líneas": si `PEDIDO_MINIMO > 0`, un `<p id="ayuda-minimo">` con el texto "Pedido mínimo: …" (usa `formatoPesos`) y `aria-describedby="ayuda-minimo"` en el botón "Registrar pedido".
-3. **El error ya se muestra solo**: el servidor responde `campo: "lineas"` y el formulario lo pone en el resumen de errores (con foco) y debajo de "Líneas". No hay que cambiar `useEnvioPedido`.
+3. **El error ya se muestra solo**: el servidor responde `campo: "lineas"` y el formulario lo pone en el resumen de errores (con foco) y debajo de "Líneas". No hay que cambiar `useColaPedidos`: si el rechazo llega al volver la señal, el pedido queda en la cola con el mismo mensaje y el botón Corregir lo lleva al formulario.
 
 ### Pruebas del cliente
 
@@ -92,4 +92,4 @@ Verifica que el mensaje aparece en el resumen (`role="alert"`). La prueba de acc
 | Respuestas HTTP | `WebApi/Endpoints/PedidosEndpoints.cs` |
 | Formulario | `frontend/src/components/FormularioPedido.tsx` |
 | Sugerencias de productos de la campaña | `frontend/src/config/constants.ts` (`PRODUCTOS_CAMPANA`, sin precios) |
-| Envío y reintentos | `frontend/src/hooks/useEnvioPedido.ts` |
+| Envío, cola sin señal y reintentos | `frontend/src/hooks/useColaPedidos.ts` y `components/ColaPendientes.tsx` |
