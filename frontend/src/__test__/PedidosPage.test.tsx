@@ -39,6 +39,17 @@ describe('pantalla de pedidos', () => {
     expect(container.querySelector('datalist')!.textContent).not.toMatch(/\$|89\.?900/);
   });
 
+  it('muestra el nombre del producto o avisa si el código no existe', async () => {
+    const usuario = userEvent.setup();
+    render(<App />);
+    const producto = screen.getByLabelText('Producto, línea 1');
+    await usuario.type(producto, '10452');
+    expect(producto).toHaveAccessibleDescription('Perfume Brisa 50 ml');
+    await usuario.clear(producto);
+    await usuario.type(producto, '12345');
+    expect(producto).toHaveAccessibleDescription('Código no encontrado en el catálogo de la campaña.');
+  });
+
   it('valida en el cliente e indica la línea a corregir', async () => {
     const usuario = userEvent.setup();
     render(<App />);

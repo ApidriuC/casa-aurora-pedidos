@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useFieldArray, useForm, type FieldErrors, type Path } from 'react-hook-form';
+import { useFieldArray, useForm, useWatch, type FieldErrors, type Path } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { MAX_CANTIDAD, MAX_LINEAS, PRODUCTOS_CAMPANA } from '../config/constants';
 import type { Pedido, SolicitudPedido } from '../interfaces/pedido';
@@ -13,6 +13,8 @@ const IconoBasura = () => (
     <path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6" />
   </svg>
 );
+
+const nombreProducto = (codigo?: string) => PRODUCTOS_CAMPANA.find((p) => p.codigo === codigo?.trim())?.descripcion;
 
 const lineaVacia = { producto: '', cantidad: 1 };
 
@@ -50,6 +52,7 @@ export function FormularioPedido({ token, alRegistrar }: Props) {
     shouldFocusError: false,
   });
   const { fields, append, remove } = useFieldArray({ control, name: 'lineas' });
+  const lineasActuales = useWatch({ control, name: 'lineas' });
   const [intentoFallido, setIntentoFallido] = useState(0);
 
   const registrado = useCallback(
@@ -142,13 +145,16 @@ export function FormularioPedido({ token, alRegistrar }: Props) {
                     placeholder="Código o nombre"
                     autoComplete="off"
                     aria-invalid={!!mensaje(`lineas.${i}.producto`)}
-                    aria-describedby={descripcion(`lineas.${i}.producto`)}
+                    aria-describedby={
+                      [descripcion(`lineas.${i}.producto`), `${idCampo(`lineas.${i}.producto`)}-nombre`].filter(Boolean).join(' ')
+                    }
                   />
                   {mensaje(`lineas.${i}.producto`) && (
                     <p id={`${idCampo(`lineas.${i}.producto`)}-error`} className="error">
                       {mensaje(`lineas.${i}.producto`)}
                     </p>
                   )}
+                  <NombreProducto id={`${idCampo(`lineas.${i}.producto`)}-nombre`} codigo={lineasActuales?.[i]?.producto} oculto={!!mensaje(`lineas.${i}.producto`)} />
                 </div>
                 <div className="campo cantidad">
                   <label htmlFor={idCampo(`lineas.${i}.cantidad`)}>
@@ -212,5 +218,15 @@ export function FormularioPedido({ token, alRegistrar }: Props) {
         )}
       </div>
     </section>
+  );
+}
+
+function NombreProducto({ id, codigo, oculto }: { id: string; codigo?: string; oculto: boolean }) {
+  const escrito = codigo?.trim();
+  const nombre = nombreProducto(escrito);
+  return (
+    <p id={id} className={nombre ? 'ayuda' : 'ayuda advertencia'} aria-live="polite">
+      {!escrito || oculto ? '' : (nombre ?? 'Código no encontrado en el catálogo de la campaña.')}
+    </p>
   );
 }
