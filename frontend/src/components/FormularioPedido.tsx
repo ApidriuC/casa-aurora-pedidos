@@ -1,0 +1,195 @@
+import { useCallback, useEffect, useState } from 'react';
+import { useFieldArray, useForm, type FieldErrors, type Path } from 'react-hook-form';
+import { yupResolver } from '@hookform/resolvers/yup';
+import { MAX_CANTIDAD, MAX_LINEAS } from '../config/constants';
+import type { Pedido, SolicitudPedido } from '../interfaces/pedido';
+import { useEnvioPedido } from '../hooks/useEnvioPedido';
+import { campoServidorAFormulario, esquemaPedido, idCampo } from '../utils/validacion';
+import { formatoPesos } from '../utils/formato';
+import { ResumenErrores, type ErrorVisible } from './ResumenErrores';
+
+const lineaVacia = { producto: '', cantidad: 1 };
+
+const aplanarErrores = (errores: FieldErrors<SolicitudPedido>): ErrorVisible[] => {
+  const lista: ErrorVisible[] = [];
+  if (errores.asesora?.message) lista.push({ campo: 'asesora', mensaje: errores.asesora.message });
+  if (errores.lineas?.message) lista.push({ campo: 'lineas', mensaje: errores.lineas.message });
+  if (errores.lineas?.root?.message) lista.push({ campo: 'lineas', mensaje: errores.lineas.root.message });
+  if (Array.isArray(errores.lineas)) {
+    errores.lineas.forEach((linea, i) => {
+      if (linea?.producto?.message) lista.push({ campo: `lineas.${i}.producto`, mensaje: linea.producto.message });
+      if (linea?.cantidad?.message) lista.push({ campo: `lineas.${i}.cantidad`, mensaje: linea.cantidad.message });
+    });
+  }
+  if (errores.root?.servidor?.message) lista.push({ campo: 'pedido', mensaje: errores.root.servidor.message });
+  return lista;
+};
+
+interface Props {
+  token: string;
+  alRegistrar: (pedido: Pedido) => void;
+}
+
+export function FormularioPedido({ token, alRegistrar }: Props) {
+  const {
+    register,
+    control,
+    handleSubmit,
+    reset,
+    setError,
+    formState: { errors },
+  } = useForm<SolicitudPedido>({
+    resolver: yupResolver(esquemaPedido),
+    defaultValues: { asesora: '', lineas: [lineaVacia] },
+    shouldFocusError: false,
+  });
+  const { fields, append, remove } = useFieldArray({ control, name: 'lineas' });
+  const [intentoFallido, setIntentoFallido] = useState(0);
+
+  const registrado = useCallback(
+    (pedido: Pedido) => {
+      reset({ asesora: '', lineas: [lineaVacia] });
+      alRegistrar(pedido);
+    },
+    [reset, alRegistrar],
+  );
+  const { estado, enviar, reintentar, bloqueado } = useEnvioPedido(token, registrado);
+
+  useEffect(() => {
+    if (estado.tipo !== 'rechazado') return;
+    if (estado.errores?.length) {
+      estado.errores.forEach((e) => setError(campoServidorAFormulario(e.campo) as Path<SolicitudPedido>, { message: e.mensaje }));
+    } else if (estado.status === 404) {
+      setError('asesora', { message: 'La asesora no existe o no pertenece a tu zona.' });
+    } else {
+      setError('root.servidor', { message: estado.mensaje ?? 'No se pudo registrar el pedido. Intenta de nuevo.' });
+    }
+    setIntentoFallido((n) => n + 1);
+  }, [estado, setError]);
+
+  const listaErrores = aplanarErrores(errors);
+  const descripcion = (campo: string) => (listaErrores.some((e) => e.campo === campo) ? `${idCampo(campo)}-error` : undefined);
+  const mensaje = (campo: string) => listaErrores.find((e) => e.campo === campo)?.mensaje;
+
+  return (
+    <section aria-labelledby="titulo-formulario" className="tarjeta">
+      <h2 id="titulo-formulario">Nuevo pedido</h2>
+
+      <ResumenErrores errores={listaErrores} intento={intentoFallido} />
+
+      <form
+        noValidate
+        onSubmit={handleSubmit(
+          (datos) => enviar(esquemaPedido.cast(datos) as SolicitudPedido),
+          () => setIntentoFallido((n) => n + 1),
+        )}
+      >
+        <fieldset disabled={bloqueado}>
+          <legend className="visualmente-oculto">Datos del pedido</legend>
+          <div className="campo">
+            <label htmlFor={idCampo('asesora')}>Código de la asesora</label>
+            <input
+              id={idCampo('asesora')}
+              {...register('asesora')}
+              placeholder="AS-00000"
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              aria-invalid={!!mensaje('asesora')}
+              aria-describedby={descripcion('asesora')}
+            />
+            {mensaje('asesora') && (
+              <p id={`${idCampo('asesora')}-error`} className="error">
+                {mensaje('asesora')}
+              </p>
+            )}
+          </div>
+
+          <h3>Líneas ({fields.length} de {MAX_LINEAS})</h3>
+          {mensaje('lineas') && <p className="error">{mensaje('lineas')}</p>}
+          <ol className="lineas">
+            {fields.map((field, i) => (
+              <li key={field.id} className="linea">
+                <div className="campo">
+                  <label htmlFor={idCampo(`lineas.${i}.producto`)}>Producto, línea {i + 1}</label>
+                  <input
+                    id={idCampo(`lineas.${i}.producto`)}
+                    {...register(`lineas.${i}.producto`)}
+                    inputMode="numeric"
+                    autoComplete="off"
+                    aria-invalid={!!mensaje(`lineas.${i}.producto`)}
+                    aria-describedby={descripcion(`lineas.${i}.producto`)}
+                  />
+                  {mensaje(`lineas.${i}.producto`) && (
+                    <p id={`${idCampo(`lineas.${i}.producto`)}-error`} className="error">
+                      {mensaje(`lineas.${i}.producto`)}
+                    </p>
+                  )}
+                </div>
+                <div className="campo cantidad">
+                  <label htmlFor={idCampo(`lineas.${i}.cantidad`)}>Cantidad, línea {i + 1}</label>
+                  <input
+                    id={idCampo(`lineas.${i}.cantidad`)}
+                    type="number"
+                    min={1}
+                    max={MAX_CANTIDAD}
+                    step={1}
+                    inputMode="numeric"
+                    {...register(`lineas.${i}.cantidad`, { valueAsNumber: true })}
+                    aria-invalid={!!mensaje(`lineas.${i}.cantidad`)}
+                    aria-describedby={descripcion(`lineas.${i}.cantidad`)}
+                  />
+                  {mensaje(`lineas.${i}.cantidad`) && (
+                    <p id={`${idCampo(`lineas.${i}.cantidad`)}-error`} className="error">
+                      {mensaje(`lineas.${i}.cantidad`)}
+                    </p>
+                  )}
+                </div>
+                {fields.length > 1 && (
+                  <button type="button" className="secundario" onClick={() => remove(i)} aria-label={`Quitar línea ${i + 1}`}>
+                    Quitar
+                  </button>
+                )}
+              </li>
+            ))}
+          </ol>
+
+          <div className="acciones">
+            <button type="button" className="secundario" onClick={() => append(lineaVacia)} disabled={fields.length >= MAX_LINEAS}>
+              Agregar línea
+            </button>
+            <button type="submit">Registrar pedido</button>
+          </div>
+        </fieldset>
+      </form>
+
+      <div role="status" aria-live="polite" className="estado-envio">
+        {estado.tipo === 'enviando' && <p>Enviando pedido…</p>}
+        {estado.tipo === 'sin-conexion' && (
+          <div className="aviso">
+            <p>
+              <strong>Sin conexión: el pedido aún NO está registrado.</strong> Lo reenviaremos automáticamente al volver la señal, sin
+              duplicarlo. No cierres esta página.
+            </p>
+            <button type="button" onClick={() => void reintentar()}>
+              Reintentar ahora
+            </button>
+          </div>
+        )}
+        {estado.tipo === 'registrado' && (
+          <div className="exito">
+            <p>
+              <strong>Pedido registrado</strong> para {estado.pedido.asesora} en la campaña {estado.pedido.campana}.
+            </p>
+            <dl>
+              <dt>Ganancia ({estado.pedido.porcentaje_ganancia} %)</dt>
+              <dd>{formatoPesos(estado.pedido.ganancia)}</dd>
+              <dt>Valor a pagar</dt>
+              <dd>{formatoPesos(estado.pedido.valor_a_pagar)}</dd>
+            </dl>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
