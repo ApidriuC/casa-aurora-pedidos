@@ -30,6 +30,15 @@ describe('pantalla de pedidos', () => {
     expect(resultado.violations).toEqual([]);
   });
 
+  it('sugiere los productos de la campaña sin precios', async () => {
+    const { container } = render(<App />);
+    expect(screen.getByLabelText('Producto, línea 1')).toHaveAttribute('list', 'productos-campana');
+    const opciones = container.querySelectorAll('#productos-campana option');
+    expect(opciones).toHaveLength(6);
+    expect(opciones[0]).toHaveAttribute('label', '10452 · Perfume Brisa 50 ml');
+    expect(container.querySelector('datalist')!.textContent).not.toMatch(/\$|89\.?900/);
+  });
+
   it('valida en el cliente e indica la línea a corregir', async () => {
     const usuario = userEvent.setup();
     render(<App />);

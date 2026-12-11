@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useFieldArray, useForm, type FieldErrors, type Path } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
-import { MAX_CANTIDAD, MAX_LINEAS } from '../config/constants';
+import { MAX_CANTIDAD, MAX_LINEAS, PRODUCTOS_CAMPANA } from '../config/constants';
 import type { Pedido, SolicitudPedido } from '../interfaces/pedido';
 import { useEnvioPedido } from '../hooks/useEnvioPedido';
 import { campoServidorAFormulario, esquemaPedido, idCampo } from '../utils/validacion';
@@ -107,6 +107,11 @@ export function FormularioPedido({ token, alRegistrar }: Props) {
 
           <h3>Líneas ({fields.length} de {MAX_LINEAS})</h3>
           {mensaje('lineas') && <p className="error">{mensaje('lineas')}</p>}
+          <datalist id="productos-campana">
+            {PRODUCTOS_CAMPANA.map((p) => (
+              <option key={p.codigo} value={p.codigo} label={`${p.codigo} · ${p.descripcion}`} />
+            ))}
+          </datalist>
           <ol className="lineas">
             {fields.map((field, i) => (
               <li key={field.id} className="linea">
@@ -115,7 +120,8 @@ export function FormularioPedido({ token, alRegistrar }: Props) {
                   <input
                     id={idCampo(`lineas.${i}.producto`)}
                     {...register(`lineas.${i}.producto`)}
-                    inputMode="numeric"
+                    list="productos-campana"
+                    placeholder="Código o nombre"
                     autoComplete="off"
                     aria-invalid={!!mensaje(`lineas.${i}.producto`)}
                     aria-describedby={descripcion(`lineas.${i}.producto`)}
