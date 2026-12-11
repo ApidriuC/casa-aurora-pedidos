@@ -94,8 +94,10 @@ export function ColaPendientes({ cola, sinConexion, registrados, alEliminar, alC
                   <span className="etiqueta-estado">Registrado en {p.campana}</span>
                 </div>
                 <p>
-                  Ganancia ({p.porcentaje_ganancia} %): <strong>{formatoPesos(p.ganancia)}</strong> · Valor a pagar:{' '}
-                  <strong>{formatoPesos(p.valor_a_pagar)}</strong>
+                  Ganancia ({p.porcentaje_ganancia} %): <strong>{formatoPesos(p.ganancia)}</strong>
+                </p>
+                <p>
+                  Valor a pagar: <strong>{formatoPesos(p.valor_a_pagar)}</strong>
                 </p>
               </li>
             ))}
