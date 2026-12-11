@@ -89,13 +89,13 @@ describe('pantalla de pedidos', () => {
     expect(asesora).toHaveValue('AS-50211');
   });
 
-  it('la cantidad solo acepta hasta 5 dígitos', async () => {
+  it('la cantidad solo acepta hasta 2 dígitos', async () => {
     const usuario = userEvent.setup();
     render(<App />);
     const cantidad = screen.getByLabelText('Cantidad, línea 1');
     await usuario.clear(cantidad);
-    await usuario.type(cantidad, '12a-3.45678');
-    expect(cantidad).toHaveValue('12345');
+    await usuario.type(cantidad, '2a-4.567');
+    expect(cantidad).toHaveValue('24');
   });
 
   it('valida en el cliente e indica la línea a corregir', async () => {

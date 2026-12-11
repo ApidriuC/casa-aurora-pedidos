@@ -28,7 +28,7 @@ export const esquemaPedido = yup.object({
     .required(),
 });
 
-export const MAX_DIGITOS_CANTIDAD = 5;
+export const MAX_DIGITOS_CANTIDAD = 2;
 
 export const soloDigitos = (valor: string) => valor.replace(/\D/g, '').slice(0, MAX_DIGITOS_CANTIDAD);
 
